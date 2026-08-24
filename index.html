@@ -790,7 +790,12 @@ function doSlash(){
     const dot=(dx/d)*fx+(dz/d)*fz;
     if(dot>0.25){hitAny=true;damageEnemy(e,3,dx/d,dz/d);}
   }
-  if(hitAny){hitStop=Math.max(hitStop,0.05);sfx.slashHit();}
+  if(hitAny){
+    hitStop=Math.max(hitStop,0.05);sfx.slashHit();
+    // A tiny radial burst makes melee contact readable even on small screens.
+    burst(new THREE.Vector3(pos.x+fx*1.35,0.58,pos.z+fz*1.35),0xFFF0B0,7,2.8,0.055,7,0.28);
+    shake=Math.min(shake+0.12,1);
+  }
 }
 function doBubble(){
   if(mode!=='play'||playerDead||paused)return;
@@ -1089,7 +1094,8 @@ document.addEventListener('visibilitychange',()=>{
 /* buttons */
 const startScreen=$('#startScreen'),overScreen=$('#overScreen'),pauseScreen=$('#pauseScreen');
 $('#btnStart').addEventListener('click',e=>{e.stopPropagation();audioInit();startGame();});
-startScreen.addEventListener('touchstart',e=>{e.preventDefault();audioInit();startGame();},{passive:false});
+// Keep a single start path. A touch on mobile is followed by a synthetic click;
+// separate touch and click handlers used to initialize the same round twice.
 startScreen.addEventListener('click',()=>{audioInit();startGame();});
 $('#btnAgain').addEventListener('click',()=>startGame());
 $('#btnMenu').addEventListener('click',()=>toMenu());
