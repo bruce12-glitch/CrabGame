@@ -594,7 +594,7 @@ const ETYPES={
 const waveSubs=['They crawl out of the surf','Shells will rattle','No beach is safe tonight','Pinch or be pinched','The deep demands tribute','Surf is up · claws out','The tide tastes fear','Legends end at the shoreline'];
 const SPEED=4.7;
 let mode='menu',paused=false,time=0,hitStop=0,shake=0;
-let wave=0,score=0,kills=0,chain=0,comboT=0,best=0;
+let wave=0,score=0,kills=0,chain=0,comboT=0,frenzyT=0,best=0;
 try{best=parseInt(localStorage.getItem('crabwars_best'))||0;}catch(e){}
 let hp=100,playerDead=false,deathT=0,invuln=0;
 let slashCd=0,bubCd=0,dashCd=0,attackT=0,attackSide=1;
@@ -757,6 +757,12 @@ function damageEnemy(e,dmg,kx,kz){
 function killEnemy(e){
   e.dead=true;e.deathT=0.5;kills++;
   chain++;comboT=2.5;
+  if(chain===5){
+    frenzyT=6;
+    showBanner('FRENZY!','6 seconds of super claws');
+    sfx.clear();shake=Math.min(shake+0.18,1);
+    burst(e.c.root.position.clone().setY(0.8),0xFFC94D,18,4.2,0.1,8,0.8);
+  }
   const mult=1+Math.min(chain-1,8)*0.5;
   const pts=Math.round(e.T.score*mult/10)*10;score+=pts;
   const pos=e.c.root.position;
@@ -808,7 +814,7 @@ function doSlash(){
     const dx=e.c.root.position.x-pos.x,dz=e.c.root.position.z-pos.z,d=Math.hypot(dx,dz);
     if(d>2.6+e.radius)continue;
     const dot=(dx/d)*fx+(dz/d)*fz;
-    if(dot>0.25){hitAny=true;damageEnemy(e,3,dx/d,dz/d);}
+    if(dot>0.25){hitAny=true;damageEnemy(e,frenzyT>0?6:4,dx/d,dz/d);}
   }
   if(hitAny){
     hitStop=Math.max(hitStop,0.05);sfx.slashHit();
@@ -834,7 +840,7 @@ function doBubble(){
   const pos=player.c.root.position;
   for(let i=-1;i<=1;i++){
     const a=dir+i*0.2;
-    fireBubble(new THREE.Vector3(pos.x+Math.sin(a)*0.9,0.78,pos.z+Math.cos(a)*0.9),Math.sin(a),Math.cos(a),10.5,2,'player');
+    fireBubble(new THREE.Vector3(pos.x+Math.sin(a)*0.9,0.78,pos.z+Math.cos(a)*0.9),Math.sin(a),Math.cos(a),11.5,frenzyT>0?4:3,'player');
   }
 }
 function fireEnemyBubble(e){
@@ -1219,6 +1225,8 @@ function menuUpdate(dt){
 function playUpdate(dt){
   slashCd=Math.max(0,slashCd-dt);
   bubCd=Math.max(0,bubCd-dt);
+  dashCd=Math.max(0,dashCd-dt);
+  frenzyT=Math.max(0,frenzyT-dt);
   invuln=Math.max(0,invuln-dt);
   if(comboT>0){comboT-=dt;if(comboT<=0)chain=0;}
   const c=player.c,root=c.root;
