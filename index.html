@@ -592,7 +592,7 @@ const ETYPES={
   brute:{color:0x40628E,dark:0x27405F,belly:0xCFE0F2,claw:1.6,scale:1.5,hp:15,speed:1.45,dmg:22,range:1.9,score:400,atkCd:1.8,windup:0.55}
 };
 const waveSubs=['They crawl out of the surf','Shells will rattle','No beach is safe tonight','Pinch or be pinched','The deep demands tribute','Surf is up · claws out','The tide tastes fear','Legends end at the shoreline'];
-const SPEED=4.7;
+const SPEED=5.8;
 let mode='menu',paused=false,time=0,hitStop=0,shake=0;
 let wave=0,score=0,kills=0,chain=0,comboT=0,frenzyT=0,best=0;
 try{best=parseInt(localStorage.getItem('crabwars_best'))||0;}catch(e){}
@@ -1334,14 +1334,6 @@ function loop(now){
   }
   renderer.render(scene,camera);
   if(mode==='play'&&!paused)updateHUDFrame();
-}
-requestAnimationFrame(loop);
-
-})();}
-</script>
-</body>
-</html>
-rame();
 }
 requestAnimationFrame(loop);
 
