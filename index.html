@@ -588,7 +588,7 @@ let mode='menu',paused=false,time=0,hitStop=0,shake=0;
 let wave=0,score=0,kills=0,chain=0,comboT=0,best=0;
 try{best=parseInt(localStorage.getItem('crabwars_best'))||0;}catch(e){}
 let hp=100,playerDead=false,deathT=0,invuln=0;
-let slashCd=0,bubCd=0,attackT=0,attackSide=1;
+let slashCd=0,bubCd=0,dashCd=0,attackT=0,attackSide=1;
 let waveDelay=0,spawnT=0,betweenT=0,waveActive=false,spawnQueue=[];
 let menuSnapT=1.5;
 const enemies=[],projectiles=[],pickups=[],parts=[],ftexts=[],wanderers=[],arcPool=[];
@@ -599,7 +599,9 @@ const partGeo=new THREE.BoxGeometry(1,1,1);
 const partMats={};
 function pmat(hex){if(!partMats[hex])partMats[hex]=new THREE.MeshBasicMaterial({color:hex});return partMats[hex];}
 function burst(pos,hex,n,speed,size,grav,life){
-  if(parts.length>130){const o=parts.shift();scene.remove(o.m);}
+  // Remove enough old particles before adding a burst so effects cannot grow
+  // without bound during long high-combo sessions.
+  while(parts.length+n>130){const o=parts.shift();scene.remove(o.m);}
   for(let i=0;i<n;i++){
     const m=new THREE.Mesh(partGeo,pmat(hex));
     m.position.copy(pos);
@@ -773,6 +775,15 @@ function healPlayer(a){
   hp=Math.min(100,hp+a);
   floatText(player.c.root.position.clone().add(new THREE.Vector3(0,1.5,0)),'+'+a,'heal');
   sfx.pickup();
+}
+function doDash(){
+  if(mode!=='play'||playerDead||paused||dashCd>0)return;
+  dashCd=1.15;invuln=Math.max(invuln,0.28);
+  const r=player.c.root,dx=Math.sin(player.face),dz=Math.cos(player.face);
+  r.position.x=clamp(r.position.x+dx*1.8,-ARENA_R+0.7,ARENA_R-0.7);
+  r.position.z=clamp(r.position.z+dz*1.8,-ARENA_R+0.7,ARENA_R-0.7);
+  burst(r.position.clone().setY(0.25),0x59D6C9,9,2.4,0.06,4,0.35);
+  shake=Math.min(shake+0.08,1);tone(520,180,0.09,'sine',0.14);buzz(5);
 }
 function doSlash(){
   if(mode!=='play'||playerDead||paused)return;
@@ -1079,6 +1090,7 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Enter'&&(mode==='menu'||mode==='over'))startGame();
   if(e.code==='KeyJ'||e.code==='Space')doSlash();
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')doDash();
   if(e.code==='KeyK')doBubble();
   if(e.code==='KeyP'||e.code==='Escape')togglePause();
   if(e.code==='KeyM')toggleMute();

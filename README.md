@@ -16,7 +16,7 @@ The game loads Three.js and fonts from CDNs, so an internet connection is needed
 
 ## Controls
 
-- **Desktop:** `WASD` or arrow keys to move, `J` or `Space` to slash, `K` to fire bubble shots, `P` or `Esc` to pause, `M` to mute.
+- **Desktop:** `WASD` or arrow keys to move, `J` or `Space` to slash, `K` to fire bubble shots, `Shift` to dash, `P` or `Esc` to pause, `M` to mute.
 - **Touch:** drag on the left side for the joystick; use the coral button to slash and the teal button to fire bubbles.
 - The bubble attack automatically aims at the nearest enemy in front of the player.
 
@@ -24,6 +24,7 @@ The game loads Three.js and fonts from CDNs, so an internet connection is needed
 
 - Survive waves of **grunts**, ranged **spitters**, and tough **brutes**.
 - Slashes deal close-range damage and bubble shots provide safer ranged damage.
+- Shift dash gives a short burst of movement and brief invulnerability, with a cooldown.
 - Consecutive defeats build a score multiplier. The chain expires after a short timeout.
 - Waves award a score bonus and a small heal. Pink star pickups restore health.
 - Your best score is stored locally in the browser.
