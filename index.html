@@ -78,7 +78,13 @@ button{font-family:inherit;cursor:pointer}
 /* action buttons */
 .actBtn{position:absolute;pointer-events:auto;border-radius:50%;border:3.5px solid var(--ink);display:grid;place-items:center;z-index:23;box-shadow:0 6px 0 var(--ink),0 10px 24px rgba(0,0,0,.35);transition:transform .08s}
 .actBtn:active{transform:translateY(4px) scale(.96);box-shadow:0 2px 0 var(--ink)}
-.actBtn svg{position:relative;z-index:2}
+.actBtn svg{position:relative;z-index:2;transform-origin:50% 50%;animation:iconFloat 2.2s ease-in-out infinite}
+#btnBubble svg{animation:iconBubble 2.4s ease-in-out infinite}
+#btnSlash svg{animation:iconSlash 1.8s ease-in-out infinite}
+@keyframes iconFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes iconBubble{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(2px,-3px) scale(1.06)}70%{transform:translate(-2px,1px) scale(.96)}}
+@keyframes iconSlash{0%,100%{transform:rotate(-10deg) scale(1)}45%{transform:rotate(12deg) scale(1.08)}65%{transform:rotate(-4deg) scale(1)}}
+.actBtn:hover{filter:brightness(1.12)}
 #btnSlash{width:96px;height:96px;right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 28%,#FF8A6B,var(--coral) 55%,var(--coral-d))}
 #btnSlash svg{width:46px;height:46px}
 #btnBubble{width:70px;height:70px;right:calc(126px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 28%,#5ADBCB,var(--teal) 55%,var(--teal-d))}
@@ -88,6 +94,9 @@ button{font-family:inherit;cursor:pointer}
 .cd{position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none}
 .keyHint{position:absolute;bottom:-5px;right:-3px;z-index:4;font:700 10px 'Rubik';background:var(--ink);color:var(--sand);border-radius:6px;padding:2px 5px}
 @media (hover:none){.keyHint{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .actBtn svg,.actBtn.ready,.miniJoy i{animation:none!important}
+}
 
 /* ---------- overlays ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:flex;animation:ovIn .35s ease}
