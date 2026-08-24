@@ -24,7 +24,8 @@ The game loads Three.js and fonts from CDNs, so an internet connection is needed
 
 - Survive waves of **grunts**, ranged **spitters**, and tough **brutes**.
 - Slashes deal close-range damage and bubble shots provide safer ranged damage.
-- Shift dash gives a short burst of movement and brief invulnerability, with a cooldown.
+- The player crab has faster, more responsive movement. Shift dash gives a short burst of movement and brief invulnerability, with a cooldown.
+- The player is stronger: slashes deal 4 damage and bubble shots deal 3 damage.
 - Consecutive defeats build a score multiplier. The chain expires after a short timeout.
 - Waves award a score bonus and a small heal. Pink star pickups restore health.
 - Your best score is stored locally in the browser.
