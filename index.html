@@ -78,7 +78,13 @@ button{font-family:inherit;cursor:pointer}
 /* action buttons */
 .actBtn{position:absolute;pointer-events:auto;border-radius:50%;border:3.5px solid var(--ink);display:grid;place-items:center;z-index:23;box-shadow:0 6px 0 var(--ink),0 10px 24px rgba(0,0,0,.35);transition:transform .08s}
 .actBtn:active{transform:translateY(4px) scale(.96);box-shadow:0 2px 0 var(--ink)}
-.actBtn svg{position:relative;z-index:2}
+.actBtn svg{position:relative;z-index:2;transform-origin:50% 50%;animation:iconFloat 2.2s ease-in-out infinite}
+#btnBubble svg{animation:iconBubble 2.4s ease-in-out infinite}
+#btnSlash svg{animation:iconSlash 1.8s ease-in-out infinite}
+@keyframes iconFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes iconBubble{0%,100%{transform:translate(0,0) scale(1)}35%{transform:translate(2px,-3px) scale(1.06)}70%{transform:translate(-2px,1px) scale(.96)}}
+@keyframes iconSlash{0%,100%{transform:rotate(-10deg) scale(1)}45%{transform:rotate(12deg) scale(1.08)}65%{transform:rotate(-4deg) scale(1)}}
+.actBtn:hover{filter:brightness(1.12)}
 #btnSlash{width:96px;height:96px;right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 28%,#FF8A6B,var(--coral) 55%,var(--coral-d))}
 #btnSlash svg{width:46px;height:46px}
 #btnBubble{width:70px;height:70px;right:calc(126px + env(safe-area-inset-right));bottom:calc(40px + env(safe-area-inset-bottom));background:radial-gradient(circle at 35% 28%,#5ADBCB,var(--teal) 55%,var(--teal-d))}
@@ -88,6 +94,9 @@ button{font-family:inherit;cursor:pointer}
 .cd{position:absolute;inset:-3px;border-radius:50%;z-index:3;pointer-events:none}
 .keyHint{position:absolute;bottom:-5px;right:-3px;z-index:4;font:700 10px 'Rubik';background:var(--ink);color:var(--sand);border-radius:6px;padding:2px 5px}
 @media (hover:none){.keyHint{display:none}}
+@media (prefers-reduced-motion:reduce){
+  .actBtn svg,.actBtn.ready,.miniJoy i{animation:none!important}
+}
 
 /* ---------- overlays ---------- */
 .overlay{position:fixed;inset:0;z-index:30;display:flex;animation:ovIn .35s ease}
@@ -583,12 +592,12 @@ const ETYPES={
   brute:{color:0x40628E,dark:0x27405F,belly:0xCFE0F2,claw:1.6,scale:1.5,hp:15,speed:1.45,dmg:22,range:1.9,score:400,atkCd:1.8,windup:0.55}
 };
 const waveSubs=['They crawl out of the surf','Shells will rattle','No beach is safe tonight','Pinch or be pinched','The deep demands tribute','Surf is up · claws out','The tide tastes fear','Legends end at the shoreline'];
-const SPEED=4.7;
+const SPEED=5.8;
 let mode='menu',paused=false,time=0,hitStop=0,shake=0;
-let wave=0,score=0,kills=0,chain=0,comboT=0,best=0;
+let wave=0,score=0,kills=0,chain=0,comboT=0,frenzyT=0,best=0;
 try{best=parseInt(localStorage.getItem('crabwars_best'))||0;}catch(e){}
 let hp=100,playerDead=false,deathT=0,invuln=0;
-let slashCd=0,bubCd=0,attackT=0,attackSide=1;
+let slashCd=0,bubCd=0,dashCd=0,attackT=0,attackSide=1;
 let waveDelay=0,spawnT=0,betweenT=0,waveActive=false,spawnQueue=[];
 let menuSnapT=1.5;
 const enemies=[],projectiles=[],pickups=[],parts=[],ftexts=[],wanderers=[],arcPool=[];
@@ -599,7 +608,9 @@ const partGeo=new THREE.BoxGeometry(1,1,1);
 const partMats={};
 function pmat(hex){if(!partMats[hex])partMats[hex]=new THREE.MeshBasicMaterial({color:hex});return partMats[hex];}
 function burst(pos,hex,n,speed,size,grav,life){
-  if(parts.length>130){const o=parts.shift();scene.remove(o.m);}
+  // Remove enough old particles before adding a burst so effects cannot grow
+  // without bound during long high-combo sessions.
+  while(parts.length+n>130){const o=parts.shift();scene.remove(o.m);}
   for(let i=0;i<n;i++){
     const m=new THREE.Mesh(partGeo,pmat(hex));
     m.position.copy(pos);
@@ -746,6 +757,12 @@ function damageEnemy(e,dmg,kx,kz){
 function killEnemy(e){
   e.dead=true;e.deathT=0.5;kills++;
   chain++;comboT=2.5;
+  if(chain===5){
+    frenzyT=6;
+    showBanner('FRENZY!','6 seconds of super claws');
+    sfx.clear();shake=Math.min(shake+0.18,1);
+    burst(e.c.root.position.clone().setY(0.8),0xFFC94D,18,4.2,0.1,8,0.8);
+  }
   const mult=1+Math.min(chain-1,8)*0.5;
   const pts=Math.round(e.T.score*mult/10)*10;score+=pts;
   const pos=e.c.root.position;
@@ -774,6 +791,15 @@ function healPlayer(a){
   floatText(player.c.root.position.clone().add(new THREE.Vector3(0,1.5,0)),'+'+a,'heal');
   sfx.pickup();
 }
+function doDash(){
+  if(mode!=='play'||playerDead||paused||dashCd>0)return;
+  dashCd=1.15;invuln=Math.max(invuln,0.28);
+  const r=player.c.root,dx=Math.sin(player.face),dz=Math.cos(player.face);
+  r.position.x=clamp(r.position.x+dx*1.8,-ARENA_R+0.7,ARENA_R-0.7);
+  r.position.z=clamp(r.position.z+dz*1.8,-ARENA_R+0.7,ARENA_R-0.7);
+  burst(r.position.clone().setY(0.25),0x59D6C9,9,2.4,0.06,4,0.35);
+  shake=Math.min(shake+0.08,1);tone(520,180,0.09,'sine',0.14);buzz(5);
+}
 function doSlash(){
   if(mode!=='play'||playerDead||paused)return;
   if(slashCd>0)return;
@@ -788,9 +814,14 @@ function doSlash(){
     const dx=e.c.root.position.x-pos.x,dz=e.c.root.position.z-pos.z,d=Math.hypot(dx,dz);
     if(d>2.6+e.radius)continue;
     const dot=(dx/d)*fx+(dz/d)*fz;
-    if(dot>0.25){hitAny=true;damageEnemy(e,3,dx/d,dz/d);}
+    if(dot>0.25){hitAny=true;damageEnemy(e,frenzyT>0?6:4,dx/d,dz/d);}
   }
-  if(hitAny){hitStop=Math.max(hitStop,0.05);sfx.slashHit();}
+  if(hitAny){
+    hitStop=Math.max(hitStop,0.05);sfx.slashHit();
+    // A tiny radial burst makes melee contact readable even on small screens.
+    burst(new THREE.Vector3(pos.x+fx*1.35,0.58,pos.z+fz*1.35),0xFFF0B0,7,2.8,0.055,7,0.28);
+    shake=Math.min(shake+0.12,1);
+  }
 }
 function doBubble(){
   if(mode!=='play'||playerDead||paused)return;
@@ -809,7 +840,7 @@ function doBubble(){
   const pos=player.c.root.position;
   for(let i=-1;i<=1;i++){
     const a=dir+i*0.2;
-    fireBubble(new THREE.Vector3(pos.x+Math.sin(a)*0.9,0.78,pos.z+Math.cos(a)*0.9),Math.sin(a),Math.cos(a),10.5,2,'player');
+    fireBubble(new THREE.Vector3(pos.x+Math.sin(a)*0.9,0.78,pos.z+Math.cos(a)*0.9),Math.sin(a),Math.cos(a),11.5,frenzyT>0?4:3,'player');
   }
 }
 function fireEnemyBubble(e){
@@ -1074,6 +1105,7 @@ addEventListener('keydown',e=>{
   if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Enter'&&(mode==='menu'||mode==='over'))startGame();
   if(e.code==='KeyJ'||e.code==='Space')doSlash();
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')doDash();
   if(e.code==='KeyK')doBubble();
   if(e.code==='KeyP'||e.code==='Escape')togglePause();
   if(e.code==='KeyM')toggleMute();
@@ -1089,7 +1121,8 @@ document.addEventListener('visibilitychange',()=>{
 /* buttons */
 const startScreen=$('#startScreen'),overScreen=$('#overScreen'),pauseScreen=$('#pauseScreen');
 $('#btnStart').addEventListener('click',e=>{e.stopPropagation();audioInit();startGame();});
-startScreen.addEventListener('touchstart',e=>{e.preventDefault();audioInit();startGame();},{passive:false});
+// Keep a single start path. A touch on mobile is followed by a synthetic click;
+// separate touch and click handlers used to initialize the same round twice.
 startScreen.addEventListener('click',()=>{audioInit();startGame();});
 $('#btnAgain').addEventListener('click',()=>startGame());
 $('#btnMenu').addEventListener('click',()=>toMenu());
@@ -1192,6 +1225,8 @@ function menuUpdate(dt){
 function playUpdate(dt){
   slashCd=Math.max(0,slashCd-dt);
   bubCd=Math.max(0,bubCd-dt);
+  dashCd=Math.max(0,dashCd-dt);
+  frenzyT=Math.max(0,frenzyT-dt);
   invuln=Math.max(0,invuln-dt);
   if(comboT>0){comboT-=dt;if(comboT<=0)chain=0;}
   const c=player.c,root=c.root;
